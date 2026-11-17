@@ -1,9 +1,6 @@
 services:
   reactive-resume:
-    image: 
-amruthpillai/reactive-resume
-:
-v6.1
+    image: amruthpillai/reactive-resume:v6.1
     restart: unless-stopped
     environment:
       TZ: Asia/Shanghai
