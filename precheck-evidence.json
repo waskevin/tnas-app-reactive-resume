@@ -1,0 +1,15 @@
+{
+  "number": 117,
+  "name": "Reactive Resume",
+  "dual_arch": true,
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "evidence": "http_screenshot",
+  "screenshot_path": "precheck-screenshots/reactive-resume/x86_64/recheck-official.png",
+  "precheck_status": "http_ok",
+  "http_status": 200,
+  "runtime_note": "NAS x86_64 official self-host stack with PostgreSQL 16, Redis 7, SeaweedFS 3.80 and Reactive Resume v6.1 returned HTTP 200; migrations completed and screenshot captured. Temporary containers and volumes were cleaned.",
+  "submission_status": "not_submitted"
+}
