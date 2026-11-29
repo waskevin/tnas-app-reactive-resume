@@ -1,0 +1,96 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-before-production}
+    volumes:
+      - reactive-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - reactive-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:3.80
+    restart: unless-stopped
+    command: ["server", "-s3", "-filer", "-dir=/data", "-ip=0.0.0.0"]
+    environment:
+      AWS_ACCESS_KEY_ID: seaweedfs
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-change-me-before-production}
+    volumes:
+      - reactive-seaweedfs-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8888"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  seaweedfs-create-bucket:
+    image: amazon/aws-cli:2.17.45
+    restart: "no"
+    environment:
+      AWS_ACCESS_KEY_ID: seaweedfs
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-change-me-before-production}
+      AWS_DEFAULT_REGION: us-east-1
+    command: ["--endpoint-url", "http://seaweedfs:8333", "s3", "mb", "s3://reactive-resume"]
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+
+  reactive-resume:
+    image: amruthpillai/reactive-resume:v6.1
+    restart: unless-stopped
+    ports:
+      - "14562:3000"
+    environment:
+      PORT: "3000"
+      APP_URL: ${APP_URL:-http://localhost:14562}
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-change-me-before-production}@postgres:5432/postgres
+      AUTH_SECRET: ${AUTH_SECRET:-change-me-before-production-auth-secret}
+      ENCRYPTION_SECRET: ${ENCRYPTION_SECRET:-change-me-before-production-encryption-secret}
+      REDIS_URL: redis://redis:6379
+      S3_ACCESS_KEY_ID: seaweedfs
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-change-me-before-production}
+      S3_REGION: us-east-1
+      S3_ENDPOINT: http://seaweedfs:8333
+      S3_BUCKET: reactive-resume
+      S3_FORCE_PATH_STYLE: "true"
+      TZ: Asia/Shanghai
+    volumes:
+      - reactive-app-data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
+      seaweedfs-create-bucket:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+
+volumes:
+  reactive-postgres-data:
+  reactive-redis-data:
+  reactive-seaweedfs-data:
+  reactive-app-data:
