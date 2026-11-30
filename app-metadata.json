@@ -8,6 +8,5 @@
     "linux/amd64",
     "linux/arm64"
   ],
-  "description": "Reactive Resume is a self-hosted resume and cover-letter builder using PostgreSQL, Redis, SeaweedFS object storage, and a persistent web application.",
-  "submission_status": "submitted_pending_review"
+  "description": "Reactive Resume is a self-hosted resume and cover-letter builder using PostgreSQL, Redis, SeaweedFS object storage, and a persistent web application."
 }
